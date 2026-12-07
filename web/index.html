@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Practice a workshop registration journey in a controlled RUM lab.">
+  <title>Workshop Registration</title>
+  <!-- RUM_SNIPPET -->
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <strong class="brand">Workshop Registration</strong>
+      <div class="lab-controls">
+        <label for="scenario">Lab scenario</label>
+        <select id="scenario">
+          <option value="baseline">Baseline</option>
+          <option value="slow">Slow availability</option>
+          <option value="recovery">Recovery</option>
+        </select>
+        <button class="quiet" type="button" id="end-session">End demo session</button>
+      </div>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <h1>Find your next workshop</h1>
+      <p>Choose a workshop and reserve a time. All times are shown in IST.</p>
+    </div>
+    <div class="layout">
+      <section aria-labelledby="workshops-title">
+        <h2 id="workshops-title">Workshops</h2>
+        <div id="workshops" class="workshop-list"></div>
+        <p id="catalog-status" role="status">Loading workshops…</p>
+      </section>
+      <section class="booking" aria-labelledby="booking-title">
+        <h2 id="booking-title">Your registration</h2>
+        <p id="selected-title" class="selected-title">Choose a workshop</p>
+        <button type="button" id="availability" disabled>Find available slots</button>
+        <div id="wait" class="wait hidden" aria-hidden="true"><span></span></div>
+        <p id="booking-status" role="status" aria-live="polite"></p>
+        <form id="registration">
+          <fieldset id="slot-selector" class="hidden">
+            <legend>Available times</legend>
+            <div id="slots" class="slots"></div>
+            <button type="submit" id="confirm">Confirm registration</button>
+          </fieldset>
+        </form>
+        <div id="confirmation" class="confirmation hidden" role="status"></div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

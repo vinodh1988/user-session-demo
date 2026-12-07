@@ -1,0 +1,15 @@
+name: user-session-demo
+services:
+  workshop:
+    build: .
+    init: true
+    read_only: true
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8090}:8080"
+    volumes:
+      - ./rum:/run/rum:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 8
