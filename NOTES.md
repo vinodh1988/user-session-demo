@@ -100,3 +100,17 @@ docker compose down
 ## Verification during project creation
 
 A local Chromium test completed all three registration journeys, including the slow spinner, valid slot selection, confirmation, and the RUM action hooks with a test stub. The measured availability actions were 221 ms (baseline), 3,026 ms (slow), and 319 ms (recovery). The mobile layout, invalid API input, JavaScript syntax, and Compose YAML were also checked. Live Dynatrace ingestion requires the application-specific tag from step 3.
+
+## Deployment on EC2
+
+The lab runs on `softwares` in `/home/ubuntu/user-session-demo`. Compose publishes the workshop container on the VM loopback interface at port 8090. The EC2-only Compose override sets a 192 MiB memory limit, log rotation, and an automatic restart policy.
+
+Use SSH forwarding from your workstation:
+
+```bash
+ssh -L 8090:127.0.0.1:8090 ubuntu@13.234.109.70
+```
+
+Open [http://localhost:8090](http://localhost:8090) while the tunnel is open.
+
+Dynatrace OneAgent runs on the host in Full-Stack mode. Python monitoring is enabled for this host and a process rule selects the workshop container. After a container restart, OneAgent's Python library appeared in the Gunicorn processes. Dynatrace received the container logs and a backend registration span. This setup covers backend monitoring. For browser actions, USQL, and Session Replay, install the application-specific RUM tag as described above.
