@@ -1,5 +1,6 @@
 *
 !app.py
+!requirements.txt
 !web
 !web/**
 !Dockerfile

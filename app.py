@@ -1,12 +1,11 @@
 """Workshop registration demo with a controlled availability delay."""
 from http import HTTPStatus
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import json
 import os
 from pathlib import Path
 from time import sleep
-from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
+
+from flask import Flask, Response, jsonify, request, send_from_directory
 
 WEB = Path(__file__).resolve().parent / "web"
 WORKSHOPS = {
@@ -27,7 +26,8 @@ WORKSHOPS = {
     },
 }
 DELAYS = {"baseline": 0.2, "slow": 3.0, "recovery": 0.2}
-MAX_BODY = 4096
+app = Flask(__name__, static_folder=None)
+app.config["MAX_CONTENT_LENGTH"] = 4096
 
 
 def load_index():
@@ -36,68 +36,61 @@ def load_index():
     return (WEB / "index.html").read_text(encoding="utf-8").replace("<!-- RUM_SNIPPET -->", snippet)
 
 
-class Handler(BaseHTTPRequestHandler):
-    def respond(self, code, body, content_type):
-        self.send_response(code)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+@app.after_request
+def configure_response(response):
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
-    def send_json(self, body, code=HTTPStatus.OK):
-        self.respond(code, json.dumps(body).encode(), "application/json; charset=utf-8")
 
-    def do_GET(self):
-        url = urlsplit(self.path)
-        if url.path == "/":
-            return self.respond(HTTPStatus.OK, load_index().encode(), "text/html; charset=utf-8")
-        if url.path in ("/app.js", "/style.css"):
-            asset = WEB / url.path.removeprefix("/")
-            mime = "text/javascript" if asset.suffix == ".js" else "text/css"
-            return self.respond(HTTPStatus.OK, asset.read_bytes(), mime + "; charset=utf-8")
-        if url.path == "/health":
-            return self.send_json({"status": "ok"})
-        if url.path == "/api/workshops":
-            return self.send_json([
-                {"id": key, **{k: v for k, v in workshop.items() if k != "slots"}}
-                for key, workshop in WORKSHOPS.items()
-            ])
-        if url.path == "/api/availability":
-            query = parse_qs(url.query)
-            workshop = WORKSHOPS.get(query.get("workshop", [""])[0])
-            delay = DELAYS.get(query.get("scenario", ["baseline"])[0])
-            if workshop is None or delay is None:
-                return self.send_json({"error": "Select a valid workshop and scenario."}, HTTPStatus.BAD_REQUEST)
-            sleep(delay)
-            return self.send_json({"slots": workshop["slots"]})
-        return self.send_json({"error": "Not found."}, HTTPStatus.NOT_FOUND)
+@app.get("/")
+def index():
+    return Response(load_index(), mimetype="text/html")
 
-    def do_POST(self):
-        if self.path != "/api/registrations":
-            return self.send_json({"error": "Not found."}, HTTPStatus.NOT_FOUND)
-        try:
-            size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= MAX_BODY:
-                raise ValueError
-            data = json.loads(self.rfile.read(size))
-            if not isinstance(data, dict):
-                raise ValueError
-            workshop_id = data.get("workshop")
-            slot = data.get("slot")
-            if not isinstance(workshop_id, str) or not isinstance(slot, str):
-                raise ValueError
-            workshop = WORKSHOPS.get(workshop_id)
-            if not workshop or slot not in workshop["slots"]:
-                raise ValueError
-        except (ValueError, UnicodeError):
-            return self.send_json({"error": "Select a valid workshop and slot."}, HTTPStatus.BAD_REQUEST)
-        return self.send_json(
-            {"reference": uuid4().hex[:8].upper(), "workshop": workshop["title"], "slot": slot},
-            HTTPStatus.CREATED,
-        )
+
+@app.get("/app.js")
+@app.get("/style.css")
+def browser_asset():
+    return send_from_directory(WEB, request.path.removeprefix("/"))
+
+
+@app.get("/health")
+def health():
+    return jsonify(status="ok")
+
+
+@app.get("/api/workshops")
+def workshops():
+    return jsonify([
+        {"id": key, **{k: v for k, v in workshop.items() if k != "slots"}}
+        for key, workshop in WORKSHOPS.items()
+    ])
+
+
+@app.get("/api/availability")
+def availability():
+    workshop = WORKSHOPS.get(request.args.get("workshop", ""))
+    delay = DELAYS.get(request.args.get("scenario", "baseline"))
+    if workshop is None or delay is None:
+        return jsonify(error="Select a valid workshop and scenario."), HTTPStatus.BAD_REQUEST
+    sleep(delay)
+    return jsonify(slots=workshop["slots"])
+
+
+@app.post("/api/registrations")
+def register():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="Select a valid workshop and slot."), HTTPStatus.BAD_REQUEST
+    workshop_id = data.get("workshop")
+    slot = data.get("slot")
+    workshop = WORKSHOPS.get(workshop_id) if isinstance(workshop_id, str) else None
+    if workshop is None or slot not in workshop["slots"]:
+        return jsonify(error="Select a valid workshop and slot."), HTTPStatus.BAD_REQUEST
+    return jsonify(
+        reference=uuid4().hex[:8].upper(), workshop=workshop["title"], slot=slot
+    ), HTTPStatus.CREATED
 
 
 if __name__ == "__main__":
-    ThreadingHTTPServer(("0.0.0.0", int(os.getenv("PORT", "8080"))), Handler).serve_forever()
+    app.run(host="127.0.0.1", port=int(os.getenv("PORT", "8080")), threaded=True)

@@ -3,7 +3,11 @@ services:
   workshop:
     build: .
     init: true
+    environment:
+      USER_SESSION_DEMO: workshop-registration
     read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,size=32m,mode=1777
     ports:
       - "127.0.0.1:${DEMO_PORT:-8090}:8080"
     volumes:

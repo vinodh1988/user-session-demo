@@ -15,9 +15,12 @@ Open [http://localhost:8090](http://localhost:8090). If port 8090 is in use, set
 To run without Docker, use Python 3.10 or newer:
 
 ```bash
+python -m pip install Flask==3.1.3
 python app.py
 ```
 
 Open [http://localhost:8080](http://localhost:8080) for that mode.
+
+The Docker image runs Flask under Gunicorn. Flask is a supported Dynatrace OneAgent technology.
 
 See [NOTES.md](NOTES.md) for the full setup, monitoring configuration, learner workflow, and verification. The registration uses synthetic workshop data. Confirmations are generated for practice and do not reserve real places or collect contact details.
