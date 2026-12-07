@@ -3,7 +3,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
-COPY --chown=10001:10001 app.py .
+RUN install -d -o 10001 -g 10001 /var/lib/workshop
+COPY --chown=10001:10001 app.py incidents.py ./
 COPY --chown=10001:10001 web/ ./web/
 USER 10001:10001
 EXPOSE 8080

@@ -7,6 +7,8 @@ from uuid import uuid4
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+from incidents import incidents, initialize, threshold_ms
+
 WEB = Path(__file__).resolve().parent / "web"
 WORKSHOPS = {
     "observability": {
@@ -28,6 +30,8 @@ WORKSHOPS = {
 DELAYS = {"baseline": 0.2, "slow": 3.0, "recovery": 0.2}
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = 4096
+app.register_blueprint(incidents)
+initialize()
 
 
 def load_index():
@@ -45,9 +49,15 @@ def configure_response(response):
 
 @app.get("/")
 def index():
-    return Response(load_index(), mimetype="text/html")
+    return Response(load_index().replace("{{INCIDENT_THRESHOLD_MS}}", str(threshold_ms())), mimetype="text/html")
 
 
+@app.get("/incidents")
+def incident_inbox():
+    return send_from_directory(WEB, "incidents.html")
+
+
+@app.get("/incidents.js")
 @app.get("/app.js")
 @app.get("/style.css")
 def browser_asset():

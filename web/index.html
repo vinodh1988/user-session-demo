@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
-<body>
+<body data-incident-threshold="{{INCIDENT_THRESHOLD_MS}}">
   <header class="topbar">
     <div class="frame topbar-inner">
       <strong class="brand">Workshop Registration</strong>
@@ -20,6 +20,7 @@
           <option value="slow">Slow availability</option>
           <option value="recovery">Recovery</option>
         </select>
+        <a href="/incidents">Incident Inbox</a>
         <button class="quiet" type="button" id="end-session">End demo session</button>
       </div>
     </div>

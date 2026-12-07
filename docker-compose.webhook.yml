@@ -1,0 +1,25 @@
+services:
+  workshop:
+    environment:
+      INCIDENT_TOKEN_FILE: /run/incident/webhook-token
+    volumes:
+      - ${INCIDENT_TOKEN_FILE_PATH:?Set the host token file path}:/run/incident/webhook-token:ro
+  webhook:
+    image: caddy:2
+    restart: unless-stopped
+    mem_limit: 192m
+    environment:
+      INCIDENT_WEBHOOK_DOMAIN: ${INCIDENT_WEBHOOK_DOMAIN:?Set the webhook DNS name}
+    ports:
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - webhook_caddy_data:/data
+      - webhook_caddy_config:/config
+    depends_on:
+      workshop:
+        condition: service_healthy
+
+volumes:
+  webhook_caddy_data:
+  webhook_caddy_config:

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incident Inbox | Workshop Registration</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/incidents.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="brand" href="/">Workshop Registration</a>
+      <span>Incident Inbox</span>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="intro">
+      <h1>Incident Inbox</h1>
+      <p>Slow browser requests and related Dynatrace problems.</p>
+    </div>
+    <section class="booking" aria-labelledby="events-title">
+      <div class="inbox-toolbar">
+        <h2 id="events-title">Recent incidents</h2>
+        <div>
+          <label for="source">Source</label>
+          <select id="source">
+            <option value="">All sources</option>
+            <option value="browser">Browser request</option>
+            <option value="dynatrace">Dynatrace problem</option>
+          </select>
+          <button id="refresh" type="button" class="secondary">Refresh</button>
+        </div>
+      </div>
+      <p id="incident-status" role="status">Loading incidents…</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr>
+            <th scope="col">Observed at</th><th scope="col">Source</th>
+            <th scope="col">Action</th><th scope="col">Duration</th>
+            <th scope="col">Session and request</th><th scope="col">Dynatrace</th>
+          </tr></thead>
+          <tbody id="incidents-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,5 +1,6 @@
 *
 !app.py
+!incidents.py
 !requirements.txt
 !web
 !web/**

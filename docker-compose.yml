@@ -5,6 +5,8 @@ services:
     init: true
     environment:
       USER_SESSION_DEMO: workshop-registration
+      INCIDENT_DB_PATH: /var/lib/workshop/incidents.sqlite3
+      INCIDENT_THRESHOLD_MS: ${INCIDENT_THRESHOLD_MS:-1000}
     read_only: true
     tmpfs:
       - /tmp:rw,nosuid,nodev,size=32m,mode=1777
@@ -12,8 +14,12 @@ services:
       - "127.0.0.1:${DEMO_PORT:-8090}:8080"
     volumes:
       - ./rum:/run/rum:ro
+      - incident_data:/var/lib/workshop
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8080/health', timeout=2).close()"]
       interval: 5s
       timeout: 3s
       retries: 8
+
+volumes:
+  incident_data:

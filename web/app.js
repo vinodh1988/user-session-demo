@@ -7,6 +7,10 @@ const slotSelector = byId("slot-selector");
 const status = byId("booking-status");
 let selected = null;
 let formRevision = 0;
+const threshold = Number(document.body.dataset.incidentThreshold);
+const sessionKey = "workshop-demo-session";
+if (!sessionStorage.getItem(sessionKey)) sessionStorage.setItem(sessionKey, crypto.randomUUID());
+const sessionId = sessionStorage.getItem(sessionKey);
 
 const requestedScenario = new URL(location.href).searchParams.get("scenario");
 if (["baseline", "slow", "recovery"].includes(requestedScenario)) {
@@ -101,7 +105,26 @@ availability.addEventListener("click", async () => {
   byId("wait").classList.remove("hidden");
   try {
     await tracked("Find available slots (" + mode + ")", async () => {
-      const data = await json("/api/availability?" + params);
+      const requestId = crypto.randomUUID();
+      const started = performance.now();
+      const response = await fetch("/api/availability?" + params);
+      const data = await response.json();
+      const duration = performance.now() - started;
+      if (duration > threshold) {
+        json("/api/incidents", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            event_id: requestId,
+            request_id: requestId,
+            session_id: sessionId,
+            scenario: mode,
+            duration_ms: duration,
+            http_status: response.status,
+          }),
+        }).catch(() => console.warn("Could not record the performance incident."));
+      }
+      if (!response.ok) throw new Error(data.error || "The request failed.");
       if (revision !== formRevision) return;
       byId("slots").replaceChildren(...data.slots.map(renderSlot));
       slotSelector.classList.remove("hidden");
