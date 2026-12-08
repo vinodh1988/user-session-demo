@@ -64,6 +64,17 @@ The tab stores the demo session ID in sessionStorage so clicks in the same tab s
 
 In Dynatrace, open the Distributed Tracing app and select the time range around the slow click. Filter for Flask or `/api/availability` on the workshop host. Compare latency in the baseline, slow, and recovery requests. Use timestamp, route, and host to connect the span with the Inbox during this exercise.
 
+For a side-by-side span duration check, run this query in a notebook. Replace the host entity ID for a different deployment. Since the span duration is a DQL duration, dividing by `1ms` gives a numeric value in milliseconds.
+
+```dql
+fetch spans, from: -30m
+| filter toString(dt.smartscape.host) == "HOST-FD32B9D92BF0EF98"
+  and span.name == "GET /api/availability"
+| fields start_time, span.name, duration_ms=duration / 1ms, trace.id
+| sort start_time desc
+| limit 20
+```
+
 Paste this DQL into a Dynatrace notebook or use `dtctl query`. It exposes identifiers and duration for analysis while leaving the short-lived webhook receipts out of the result.
 
 ```dql
