@@ -81,7 +81,11 @@ Paste this DQL into a Dynatrace notebook or use `dtctl query`. It exposes identi
 fetch logs, bucket: "default_logs", from: -30m
 | filter toString(dt.smartscape.host) == "HOST-FD32B9D92BF0EF98"
   and log.source == "Container Output"
-| parse content, "JSON:entry"
+| filter container.name == "user-session-demo-workshop-1"
+| fieldsAdd marker=indexOf(content, "{\"event\":\"workshop_slow_request\"")
+| filter marker >= 0
+| fieldsAdd payload=substring(content, from:marker)
+| parse payload, "JSON:entry"
 | filter toString(entry[event]) == "workshop_slow_request"
 | fields timestamp, request_id=toString(entry[request_id]),
     session_id=toString(entry[session_id]), scenario=toString(entry[scenario]),
@@ -93,7 +97,7 @@ Match the request ID with the Inbox. To practice log pattern analysis, replace t
 
 ### 4. Configure Dynatrace delivery
 
-1. Authenticate `dtctl` to the intended environment with permissions to create workflows and anomaly detectors. The detector and workflow actors need Grail Logs and bucket read access. In the Workflows app, open **Settings → Authorization settings** for the workflow actor. Authorize the permissions the task uses, including `app-engine:functions:run`, `storage:logs:read`, and `storage:buckets:read`. This authorization is distinct from the CLI login.
+1. Authenticate `dtctl` to the intended environment with permissions to create workflows and anomaly detectors. The detector and workflow actors need Grail Logs and bucket read access. In the Workflows app, open **Settings → Authorization settings** for the workflow actor. Authorize the permissions the task uses, including `app-engine:functions:run`, `storage:logs:read`, and `storage:buckets:read`. If that menu item is missing, open the workflow editor as the workflow actor and select **Run**. Choose **Allow and run** when Dynatrace asks to run workflows on your behalf. The initial manual run can report **Missing Dynatrace problem ID** because it has no problem event attached. Generate a fresh slow request to verify event-triggered delivery. This authorization is distinct from the CLI login.
 2. In **Settings → General → External requests**, add only the hostname `workshop-events.13-234-109-70.sslip.io` and keep other entries and enforcement as configured. Test public HTTPS independently with the commands above.
 3. Render the two configurations from the repository. Substitute your own monitored host entity ID, authorized actor UUID, and endpoint. Use a fresh output directory. Reuse the existing deployed resources when working against this lab tenant.
 
@@ -153,6 +157,7 @@ The deployed lab provides a synthetic browser session ID. OneAgent observes the 
 | Browser row exists but no Grail log | Inspect workshop container stdout, OneAgent container log collection, Grail bucket access, filters, and time range |
 | Logs exist but no problem | Verify the detector is enabled, the host entity filter matches, and the detector actor can query the Logs bucket. Allow the offset and aggregation time |
 | Problem exists but no execution | Verify the workflow is deployed and enabled, with the exact event name and Custom category. Inspect Workflows authorization for the actor |
+| Delivery task reports no eligible slow request logs | Check the event start or exact manual request ID against the incident log timestamp. The workflow searches the latest 15 minutes and the receiver accepts receipts for 30 minutes. Generate a fresh slow click after the problem has recovered. |
 | Delivery task returns 403 or HTTPS failure | Verify actor authorization and External requests. Check DNS and TCP 443, Caddy certificate availability, and public route behavior |
 | Delivery returns 401, 404, or 503 | Check the read-only secret mount and check for freshly ingested source rows. A rotated secret invalidates receipts emitted before rotation |
 | Problem ID or session is absent | Filter for the Dynatrace row to see the problem ID. Demo session IDs are present on both rows. Dynatrace RUM fields require browser instrumentation |

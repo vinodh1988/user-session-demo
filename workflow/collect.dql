@@ -1,6 +1,10 @@
 fetch logs, bucket: "default_logs", from: -15m
 | filter toString(dt.smartscape.host) == "__HOST__" and log.source == "Container Output"
-| parse content, "JSON:entry"
+| filter container.name == "user-session-demo-workshop-1"
+| fieldsAdd marker=indexOf(content, "{\"event\":\"workshop_slow_request\"")
+| filter marker >= 0
+| fieldsAdd payload=substring(content, from:marker)
+| parse payload, "JSON:entry"
 | filter toString(entry[event]) == "workshop_slow_request"
 | fields timestamp, request_id=toString(entry[request_id]), receipt=toString(entry[workflow_receipt])
 | filter isNotNull(receipt)
