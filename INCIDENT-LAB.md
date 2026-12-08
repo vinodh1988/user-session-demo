@@ -148,6 +148,13 @@ The deployed lab provides a synthetic browser session ID. OneAgent observes the 
 
 To end the exercise, disable the workflow trigger, disable or delete this detector, and remove the external host entry if it was dedicated to the lab. If retiring only public delivery, stop and remove the Caddy service with the webhook Compose override. To preserve history on recreation, retain the incident volume. If intentionally erasing history, export or back it up before removing the named volume. Leave other Compose projects and services alone.
 
+## Deployment verification on 8 December 2026
+
+- A browser test performed baseline, slow, and recovery clicks. Only the slow click created a new incident. Request `2b7cde43-c396-46a0-a516-a6926d844781` recorded **3,142.3 ms** at **05:23:37 IST** with HTTP 200 and demo browser session `1f8f4789-8f85-4742-9aff-9bebf2027529`. OneAgent forwarded the corresponding container log to Grail.
+- The detector opened problem `P-2612074` and later closed it after recovery. The problem automatically started execution `d247c11d-8c7d-412c-95e4-ea22674d25ea`. Dynatrace blocked the task at workflow actor authorization before reaching the receiver.
+- A separate signed HTTPS test successfully delivered the same request and problem to the deployed receiver at **05:31:52 IST**. The first POST returned 201 and the repeat returned 200 with `stored: false`. The Inbox API returned the same browser duration and session ID with the linked problem ID. This row came from the receiver test.
+- The app and proxy passed deployment health checks. An external request for the Inbox returned 404 and an unsigned POST returned 401. The JavaScript task also passed a mocked Grail polling and delivery test.
+
 ## Reference
 
 - [Dynatrace Run JavaScript action](https://docs.dynatrace.com/docs/analyze-explore-automate/workflows/default-workflow-actions/run-javascript-workflow-action)
