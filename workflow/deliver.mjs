@@ -25,18 +25,19 @@ async function queryLogs() {
 }
 
 export default async function () {
-  const { params } = await execution();
+  const { params = {}, input = {} } = await execution();
   const event = params.event ?? {};
-  const problemId = params.problem_id ?? event["display_id"] ?? event["event.id"] ?? event.id;
+  const problemId = event["display_id"] ?? event["event.id"] ?? event.id ?? input?.problem_id;
   if (!problemId) throw new Error("Missing Dynatrace problem ID");
+  const requestId = input?.request_id;
   const problemTime = Date.parse(event["event.start"] ?? event.timestamp);
-  if (!params.request_id && !Number.isFinite(problemTime)) throw new Error("Missing Dynatrace problem start time");
+  if (!requestId && !Number.isFinite(problemTime)) throw new Error("Missing Dynatrace problem start time");
   const rows = (await queryLogs()).filter((row) => {
-    if (params.request_id) return row.request_id === params.request_id;
+    if (requestId) return row.request_id === requestId;
     const timestamp = Date.parse(row.timestamp);
     return timestamp >= problemTime - 5 * minute && timestamp <= problemTime + 2 * minute;
   });
-  if (!rows.length) throw new Error("No eligible slow request logs found for " + problemId);
+  if (!rows.length) throw new Error("No eligible slow request logs found in the last 15 minutes for " + problemId + ". Generate a fresh slow request after recovery.");
   let stored = 0;
   for (const row of rows) {
     const response = await readResponse(await fetch(endpoint, {

@@ -111,7 +111,7 @@ dtctl create workflow -f /tmp/workshop-workflow/workflow.json
 dtctl apply -f /tmp/workshop-workflow/detector.json
 ```
 
-The detector counts matching logs by one-minute interval, alerts above zero with one violating sample in three, uses a one-minute query offset, and recovers after two healthy samples. The private workflow filters for the exact custom problem name and executes at problem opening. Its single JavaScript task queries recent logs, correlates them within five minutes before to two minutes after the problem start, then POSTs request receipts to the receiver. Multiple clicks may share one problem. A later click while a problem stays open still has its browser incident. Use recovery and another problem opening to repeat the automatic delivery exercise.
+The detector counts matching logs by one-minute interval, alerts above zero with one violating sample in three, uses a three-minute query offset to allow for log ingestion, and recovers after two healthy samples. The private workflow filters for the exact custom problem name and executes at problem opening. Its single JavaScript task queries recent logs, correlates them within five minutes before to two minutes after the problem start, then POSTs request receipts to the receiver. Multiple clicks may share one problem. A later click while a problem stays open still has its browser incident. Use recovery and another problem opening to repeat the automatic delivery exercise.
 
 ### 5. Trace the problem through the webhook
 
@@ -170,6 +170,12 @@ To end the exercise, disable the workflow trigger, disable or delete this detect
 - The detector opened problem `P-2612074` and later closed it after recovery. The problem automatically started execution `d247c11d-8c7d-412c-95e4-ea22674d25ea`. Dynatrace blocked the task at workflow actor authorization before reaching the receiver.
 - A separate signed HTTPS test successfully delivered the same request and problem to the deployed receiver at **05:31:52 IST**. The first POST returned 201 and the repeat returned 200 with `stored: false`. The Inbox API returned the same browser duration and session ID with the linked problem ID. This row came from the receiver test.
 - The app and proxy passed deployment health checks. An external request for the Inbox returned 404 and an unsigned POST returned 401. The JavaScript task also passed a mocked Grail polling and delivery test.
+
+### Automatic delivery after actor authorization
+
+- Dynatrace opened problem `P-2612081` and started event execution `51e2d504-16a8-4499-9616-4156bb4776e2`. The task matched **2** slow requests and stored **2** rows. Both rows appeared in the Inbox API at **08:10:18 IST** with their original duration and session ID.
+- Manual replay `7e71eba0-2f7d-435a-802f-c47a6d47bd41` matched one of those requests and returned `duplicates: 1` and `stored: 0`.
+- OneAgent sometimes combines the JSON incident with a preceding access log line. The detector and workflow now find the JSON marker before parsing. This handles both standalone and combined records.
 
 ## Reference
 

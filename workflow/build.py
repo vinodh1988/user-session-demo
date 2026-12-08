@@ -59,7 +59,7 @@ detector = {
         "title": title,
         "description": "A browser availability request exceeded the workshop latency threshold.",
         "source": "Workshop Registration incident lab",
-        "executionSettings": {"actor": args.actor, "queryOffset": 1},
+        "executionSettings": {"actor": args.actor, "queryOffset": 3},
         "analyzer": {
             "name": "dt.statistics.ui.anomaly_detection.StaticThresholdAnomalyDetectionAnalyzer",
             "input": [{"key": key, "value": value} for key, value in {
