@@ -24,3 +24,7 @@ Open [http://localhost:8080](http://localhost:8080) for that mode.
 The Docker image runs Flask under Gunicorn. Flask is a supported Dynatrace OneAgent technology.
 
 See [NOTES.md](NOTES.md) for the full setup, monitoring configuration, learner workflow, and verification. The registration uses synthetic workshop data. Confirmations are generated for practice and do not reserve real places or collect contact details.
+
+## Incident workflow lab
+
+Follow the [Incident Lab guide](INCIDENT-LAB.md) for the browser latency exercise, OneAgent and Grail investigation, Dynatrace problem trigger, HTTPS delivery, and recovery.

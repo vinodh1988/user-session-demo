@@ -1,0 +1,5 @@
+fetch logs, bucket: "default_logs"
+| filter toString(dt.smartscape.host) == "__HOST__" and log.source == "Container Output"
+| parse content, "JSON:entry"
+| filter toString(entry[event]) == "workshop_slow_request"
+| makeTimeseries matches = count(default: 0), interval: 1m, nonempty: true

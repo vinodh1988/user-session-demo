@@ -119,6 +119,7 @@ availability.addEventListener("click", async () => {
             request_id: requestId,
             session_id: sessionId,
             scenario: mode,
+            observed_at: new Date().toISOString(),
             duration_ms: duration,
             http_status: response.status,
           }),

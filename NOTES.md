@@ -114,3 +114,5 @@ ssh -L 8090:127.0.0.1:8090 ubuntu@13.234.109.70
 Open [http://localhost:8090](http://localhost:8090) while the tunnel is open.
 
 Dynatrace OneAgent runs on the host in Full-Stack mode. Python monitoring is enabled for this host and a process rule selects the workshop container. After a container restart, OneAgent's Python library appeared in the Gunicorn processes. Dynatrace received the container logs and a backend registration span. This setup covers backend monitoring. For browser actions, USQL, and Session Replay, install the application-specific RUM tag as described above.
+
+For the slow-request workflow and Incident Inbox activities, see the [Incident Lab guide](INCIDENT-LAB.md).
