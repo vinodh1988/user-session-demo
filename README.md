@@ -28,3 +28,5 @@ See [NOTES.md](NOTES.md) for the full setup, monitoring configuration, learner w
 ## Incident workflow lab
 
 Follow the [Incident Lab guide](INCIDENT-LAB.md) for the browser latency exercise, OneAgent and Grail investigation, Dynatrace problem trigger, HTTPS delivery, and recovery.
+
+For a class where each student installs the app, use the [student setup and webhook authentication instructions](INCIDENT-LAB.md#student-setup-and-webhook-authentication).

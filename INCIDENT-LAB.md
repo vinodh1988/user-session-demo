@@ -192,6 +192,68 @@ To end the exercise, disable the workflow trigger, disable or delete this detect
 - Manual replay `7e71eba0-2f7d-435a-802f-c47a6d47bd41` matched one of those requests and returned `duplicates: 1` and `stored: 0`.
 - OneAgent sometimes combines the JSON incident with a preceding access log line. The detector and workflow now find the JSON marker before parsing. This handles both standalone and combined records.
 
+## Student setup and webhook authentication
+
+Use this section when each student installs a copy of the lab. Each copy gets its own webhook token and incident volume. These commands assume Linux or WSL with the Docker Compose plugin. On Windows with Docker Desktop, enable WSL integration and run the commands inside the Linux distribution.
+
+### A. Start a local receiver
+
+1. Clone this repository and open a terminal in the checkout.
+2. Generate a token on the student's computer. The directory permissions and file ownership let the workshop container read the token as group `10001`. Re-running the commands preserves an existing token.
+
+```bash
+sudo install -d -m 0750 -o root -g 10001 /etc/user-session-demo
+sudo sh -c 'umask 077; test -s /etc/user-session-demo/webhook-token || openssl rand -hex 32 > /etc/user-session-demo/webhook-token'
+sudo chown root:10001 /etc/user-session-demo/webhook-token
+sudo chmod 0440 /etc/user-session-demo/webhook-token
+```
+
+3. On a fresh checkout, create `.env.webhook` with the settings below. If the file already exists, edit the two keys in place. The domain value is present for Compose interpolation. Starting only `workshop` leaves the HTTPS proxy stopped.
+
+```dotenv
+INCIDENT_TOKEN_FILE_PATH=/etc/user-session-demo/webhook-token
+INCIDENT_WEBHOOK_DOMAIN=workshop.localhost
+```
+
+4. Start the workshop service. Its host port is 8090 by default. If another lab is using that port, set `DEMO_PORT` in `.env.webhook` and use that port in the URLs below.
+
+```bash
+docker compose --env-file .env.webhook \
+  -f docker-compose.yml -f docker-compose.webhook.yml \
+  up --build --wait workshop
+curl -fsS http://localhost:8090/health
+```
+
+### B. Find and use the bearer token in Postman
+
+1. On the computer where you generated the token, read it with `sudo cat /etc/user-session-demo/webhook-token`. Each student uses the value from their own system. Keep it out of Git, screenshots, exported collections, and shared Postman environments.
+2. Create a **POST** request for `http://localhost:8090/webhooks/dynatrace`. Select **Authorization → Bearer Token** and paste the token into **Token**. Postman adds the `Authorization: Bearer ...` header.
+3. Under **Body**, select **raw → JSON** and send the sample below. The bearer-authenticated route accepts these test fields directly. Use synthetic values for the exercise and choose a new `event_id` for each new record.
+
+```json
+{
+  "event_id": "student01-test-001",
+  "request_id": "student01-request-001",
+  "session_id": "student01-demo-session",
+  "scenario": "slow",
+  "duration_ms": 2500,
+  "http_status": 200,
+  "problem_id": "LAB-STUDENT01"
+}
+```
+
+4. Expect `201 Created` with `"stored": true`. Open the [local Incident Inbox](http://localhost:8090/incidents), select **Dynatrace problem**, and find `LAB-STUDENT01`. This is a synthetic problem ID for practicing the receiver.
+5. Send the same request again. Expect `200 OK` with `"stored": false`. Try once with **No Auth** and expect `401 Unauthorized`. A `422` means the JSON or latency threshold needs checking. A `503` means the token file was unavailable to the container. Check the mount and permissions.
+
+The bearer token is for inbound webhook tests. If students use the instructor's hosted Inbox or its read API, use the instructor-provided **Basic Auth** username and password instead.
+
+### C. Connect a student receiver to Dynatrace SaaS
+
+1. Deploy the app on a machine reachable by Dynatrace SaaS. Use a DNS hostname, public HTTPS on TCP 443, and the webhook Compose configuration in [Step 1](#1-start-or-redeploy-the-app). If publishing the Inbox as well, use the [authenticated public app configuration](#optional-public-https-access-for-the-app).
+2. Replace `INCIDENT_WEBHOOK_DOMAIN` with the student's HTTPS hostname. In Dynatrace **Settings → General → External requests**, add that hostname. Confirm that the student's workshop container logs are collected into Grail by OneAgent.
+3. Follow [Step 4](#4-configure-dynatrace-delivery) using the student's monitored host entity ID, detector actor UUID, and `https://<student-hostname>/webhooks/dynatrace`. In a shared tenant, use a distinct name for each student by setting the title in that student's copy of `workflow/build.py`. The generator sets both the detector event name and the matching workflow filter. Use a separate monitored host for each receiver.
+4. Trigger a fresh slow browser request and follow [Step 5](#5-trace-the-problem-through-the-webhook). The student's app signs the receipt written to its log. The workflow sends the receipt back to that same app. Leave the bearer token in the student's token file.
+
 ## Reference
 
 - [Dynatrace Run JavaScript action](https://docs.dynatrace.com/docs/analyze-explore-automate/workflows/default-workflow-actions/run-javascript-workflow-action)
