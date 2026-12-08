@@ -7,12 +7,12 @@ This exercise starts with a slow click in a browser and follows it through the a
 | Component | Value in this lab |
 | --- | --- |
 | EC2 | `softwares`, Ubuntu 24.04, AWS profile `store35`, `ap-south-1` |
-| Workshop and Incident Inbox | Host loopback on port `8090`, available through SSH forwarding |
+| Workshop and Incident Inbox | Host loopback on port `8090`, available through SSH forwarding or authenticated public HTTPS |
 | OneAgent host entity | `HOST-FD32B9D92BF0EF98` |
 | Dynatrace tenant | `dku71769.apps.dynatrace.com` |
 | Detector | Workshop Registration: slow availability |
 | Workflow | Workshop Registration Incident Delivery |
-| Public ingress | HTTPS POST `/webhooks/dynatrace` through Caddy |
+| Public ingress | Signed HTTPS webhook and optional authenticated app access through Caddy |
 | Storage | SQLite in the Compose incident volume |
 
 ### 1. Start or redeploy the app
@@ -34,7 +34,7 @@ sudo docker compose --env-file .env.webhook -f docker-compose.yml -f compose.ec2
 curl -fsS http://127.0.0.1:8090/health
 ```
 
-On a fresh checkout without an EC2 override, omit `-f compose.ec2.yml`. The default Compose file binds the workshop to loopback and stores incidents on a named volume. The webhook override adds Caddy and mounts the secret read-only. Caddy publishes only the exact HTTPS POST route. Check public access before authorizing external requests.
+On a fresh checkout without an EC2 override, omit `-f compose.ec2.yml`. The default Compose file binds the workshop to loopback and stores incidents on a named volume. The webhook override adds Caddy and mounts the secret read-only. With this base deployment, Caddy publishes only the exact HTTPS POST route. Check public access before authorizing external requests.
 
 ```bash
 BASE=https://workshop-events.13-234-109-70.sslip.io
@@ -43,9 +43,24 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST "$BASE/webhooks/dynatrace" \
   -H 'Content-Type: application/json' -d '{}'                      # 401
 ```
 
+### Optional public HTTPS access for the app
+
+The lab on `softwares` uses this option. Open the [Workshop app](https://workshop-events.13-234-109-70.sslip.io/) or [Incident Inbox](https://workshop-events.13-234-109-70.sslip.io/incidents) and enter the lab credentials. The browser prompts on the app and API routes. Dynatrace still uses signed POST requests to the same webhook URL.
+
+To set up another deployment, generate an Argon2id hash using `caddy hash-password --algorithm argon2id`, pipe the password through standard input, and place one line containing the username and hash in a root-owned file readable by the Caddy container. Set `WORKSHOP_AUTH_FILE_PATH` in `.env.webhook` to the absolute path of that file. Keep the credential file outside the checkout.
+
+```bash
+sudo docker compose --env-file .env.webhook -f docker-compose.yml \
+  -f compose.ec2.yml -f docker-compose.webhook.yml -f docker-compose.public-app.yml \
+  up -d --no-deps webhook
+```
+
+Omit `-f compose.ec2.yml` on a fresh checkout without that override. On the public HTTPS endpoint, verify that the inbox and read API return 401 without credentials and 200 after login. Verify that unsigned webhook POSTs still return 401.
+
+
 ### 2. Record a baseline, then reproduce the incident
 
-From your workstation, open a terminal and keep the tunnel running. Use the private key authorized for your EC2 instance.
+You can use the public HTTPS app with the lab login. For the localhost links in the steps below, open a terminal from your workstation and keep the tunnel running. Use the private key authorized for your EC2 instance.
 
 ```bash
 ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8090:127.0.0.1:8090 \
@@ -169,7 +184,7 @@ To end the exercise, disable the workflow trigger, disable or delete this detect
 - A browser test performed baseline, slow, and recovery clicks. Only the slow click created a new incident. Request `2b7cde43-c396-46a0-a516-a6926d844781` recorded **3,142.3 ms** at **05:23:37 IST** with HTTP 200 and demo browser session `1f8f4789-8f85-4742-9aff-9bebf2027529`. OneAgent forwarded the corresponding container log to Grail.
 - The detector opened problem `P-2612074` and later closed it after recovery. The problem automatically started execution `d247c11d-8c7d-412c-95e4-ea22674d25ea`. Dynatrace blocked the task at workflow actor authorization before reaching the receiver.
 - A separate signed HTTPS test successfully delivered the same request and problem to the deployed receiver at **05:31:52 IST**. The first POST returned 201 and the repeat returned 200 with `stored: false`. The Inbox API returned the same browser duration and session ID with the linked problem ID. This row came from the receiver test.
-- The app and proxy passed deployment health checks. An external request for the Inbox returned 404 and an unsigned POST returned 401. The JavaScript task also passed a mocked Grail polling and delivery test.
+- The app and proxy passed deployment health checks. With the initial webhook-only deployment, an external request for the Inbox returned 404 and an unsigned POST returned 401. The optional authenticated public deployment later returned 401 for anonymous app requests and 200 for authenticated UI and read API requests. The JavaScript task also passed a mocked Grail polling and delivery test.
 
 ### Automatic delivery after actor authorization
 
