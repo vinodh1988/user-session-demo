@@ -14,11 +14,19 @@ https://{$INCIDENT_WEBHOOK_DOMAIN} {
         method POST
     }
 
-    handle @incident {
-        reverse_proxy workshop:8080
-    }
+    route {
+        handle @incident {
+            reverse_proxy workshop:8080
+        }
 
-    handle {
-        respond 404
+        handle /webhooks/* {
+            respond 404
+        }
+
+        import /etc/caddy/public-app/*.caddy
+
+        handle {
+            respond 404
+        }
     }
 }

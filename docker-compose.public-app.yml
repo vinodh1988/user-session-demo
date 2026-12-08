@@ -1,0 +1,5 @@
+services:
+  webhook:
+    volumes:
+      - ./Caddyfile.public-app:/etc/caddy/public-app/workshop.caddy:ro
+      - ${WORKSHOP_AUTH_FILE_PATH:?Set the host authentication file path}:/run/workshop-auth/users.caddy:ro

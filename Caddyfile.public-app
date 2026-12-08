@@ -1,0 +1,10 @@
+handle {
+    basic_auth argon2id "Workshop Registration" {
+        import /run/workshop-auth/users.caddy
+    }
+
+    header Cache-Control "private, no-store"
+    reverse_proxy workshop:8080 {
+        header_up -Authorization
+    }
+}
