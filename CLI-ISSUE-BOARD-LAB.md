@@ -102,3 +102,19 @@ Compare the problem display ID and the board externalId. A successful event-trig
 Hosted VM: softwares, AWS profile store35, region ap-south-1. We reused the existing detector, proxy, outbound allowlist, and board Vault credential, and installed the new service and timer. The hosted simulator measured 216 ms baseline, 3,008 ms slow, and 208 ms recovery. The deployed workflow ID is 8dd43f9b-e90f-476e-a315-72ff7ebeb174.
 
 The first hosted smoke round created log request 32e6d5a1-9f6d-459a-9c17-2da346bd3588. It reached Grail, opened problem P-26121075, and automatically ran workflow execution 8dde4b5d-40f1-474d-8f64-c1d58fccaee6 with state SUCCESS and trigger Event. The shared board API returned one Open issue for P-26121075 with workshop-simulation analysis. The board deployment used legacy docker-compose 1.29.2 and retained the existing issue data volume.
+
+## One-command setup
+
+Use the Bash script on the Ubuntu VM. It requires Docker/Compose, Python 3,
+jq, curl, OpenSSL, sudo for the systemd units, a monitored host with container
+log ingestion, an authenticated write-capable dtctl context, and the shared
+board already running. Set DT_HOST_ID and DT_ACTOR_ID when the detector must
+be created. Point ISSUE_BOARD_ENV to the board deployment's restricted .env.
+
+    DTCTL_CONTEXT=your-context DT_HOST_ID=HOST-your-id DT_ACTOR_ID=your-uuid \
+      ISSUE_BOARD_ENV=/path/to/issue-tracking/.env RUN_SMOKE=1 bash setup.sh
+
+The script starts the workshop, reuses or creates the detector, configures
+outbound access and the board credential, creates or updates the workflow,
+and installs the simulator timer. A smoke execution checks delivery. The
+detector still needs observed telemetry to generate its own problem.
