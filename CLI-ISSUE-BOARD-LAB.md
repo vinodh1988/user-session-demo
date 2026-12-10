@@ -42,6 +42,35 @@ Record the returned workflow ID and verify the trigger. Use dt apply on a defini
 
 This workflow runs on an open custom problem titled Workshop Registration: slow availability. It reads the secret from Credential Vault at run time and sends the stable problem ID. Repeated deliveries keep the original issue timer. The board labels intentional workshop delay as a simulation when no Davis root-cause entity type is provided.
 
+### First-time tenant settings by CLI
+
+Skip the apply when the hostname already exists. This round-trips the
+existing settings object and preserves the other allowlist entries and
+whether enforcement is enabled.
+
+    hostname='YOUR-ISSUE-BOARD-HOST'
+    schema=builtin:dt-javascript-runtime.allowed-outbound-connections
+    setting=$(dt get settings --schema "$schema" -o json |
+      jq -ec --arg schema "$schema" '[..|objects|select(.schemaId?==$schema and .objectId?)][0]')
+    jq --arg host "$hostname" '{objectId,schemaId,scope,value:(.value|.allowedOutboundConnections.hostList|=((. + [$host])|unique))}' \
+      <<< "$setting" > /tmp/workshop-outbound-setting.json
+    dt apply -f /tmp/workshop-outbound-setting.json
+    dt get settings --schema "$schema" -o json | jq '..|objects|.hostList? // empty'
+
+Create the owner-only credential once if you do not already have one. The
+secret goes from the board deployment's restricted .env through stdin.
+
+    app_env="$HOME/dynatrace/cli-project/issue-tracking/.env"
+    dt describe api 'Credential vault' --operation 'POST /entries'
+    vault=$(sed -n 's/^WEBHOOK_SECRET=//p' "$app_env" |
+      jq -Rn 'input as $password | {name:"Workshop Issue Board webhook",type:"USERNAME_PASSWORD",scopes:["APP_ENGINE"],ownerAccessOnly:true,allowContextlessRequests:true,user:"dynatrace",password:$password}' |
+      dt exec api /platform/credential-vault/v1/entries -X POST -d @- -o json |
+      jq -er '.id')
+
+Use that vault variable when rendering the workflow. Ensure the workflow
+actor owns the credential and has permission to run the JavaScript action,
+read problem events, and read the Vault entry.
+
 ## Run the exercise once and schedule repeats
 
     python3 workflow/simulate-session.py --base http://127.0.0.1:8090
@@ -71,3 +100,5 @@ Allow several minutes for OneAgent log forwarding and the detector's evaluation 
 Compare the problem display ID and the board externalId. A successful event-triggered execution and the same ID on the board validate the full chain. A manual workflow run would only verify delivery.
 
 Hosted VM: softwares, AWS profile store35, region ap-south-1. We reused the existing detector, proxy, outbound allowlist, and board Vault credential, and installed the new service and timer. The hosted simulator measured 216 ms baseline, 3,008 ms slow, and 208 ms recovery. The deployed workflow ID is 8dd43f9b-e90f-476e-a315-72ff7ebeb174.
+
+The first hosted smoke round created log request 32e6d5a1-9f6d-459a-9c17-2da346bd3588. It reached Grail, opened problem P-26121075, and automatically ran workflow execution 8dde4b5d-40f1-474d-8f64-c1d58fccaee6 with state SUCCESS and trigger Event. The shared board API returned one Open issue for P-26121075 with workshop-simulation analysis. The board deployment used legacy docker-compose 1.29.2 and retained the existing issue data volume.
