@@ -1,0 +1,9 @@
+[Unit]
+Description=Run the Workshop Registration latency exercise
+After=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+ExecStart=/usr/bin/python3 /home/ubuntu/user-session-demo/workflow/simulate-session.py
+NoNewPrivileges=yes
